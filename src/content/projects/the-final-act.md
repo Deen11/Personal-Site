@@ -1,5 +1,7 @@
 ---
 order: 4
+threads: [engine, apps]
+art: blocks
 title: The Final Act
 featured: true
 summary: A custom C++ 3D engine and game, built by a 12-person team where I led the 9 programmers.

@@ -1,4 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#2a5bd7"/>
-  <text x="32" y="43" text-anchor="middle" font-family="ui-sans-serif, system-ui, sans-serif" font-size="30" font-weight="700" fill="#ffffff">DE</text>
+  <rect width="64" height="64" rx="14" fill="#121C63"/>
+  <g fill="none" stroke-width="6" stroke-linecap="round">
+    <path d="M12 8c0 20 40 28 40 48" stroke="#FF5D4D"/>
+    <path d="M26 8c0 20-14 28-14 48" stroke="#FFBC1F"/>
+    <path d="M52 8c0 20-26 28-26 48" stroke="#2FE0BC"/>
+    <path d="M38 8c0 20 0 28 0 48" stroke="#FF8FD4"/>
+  </g>
 </svg>

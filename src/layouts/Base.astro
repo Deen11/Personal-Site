@@ -2,17 +2,16 @@
 import '../styles/global.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
-import Swarm from '../components/Swarm.astro';
 import { site } from '../site';
 
 interface Props {
   title?: string;
   description?: string;
-  // The homepage shows the swarm's readout; other pages get a quiet flock
-  hud?: boolean;
+  // The homepage draws its own footer at the end of the threads
+  footer?: boolean;
 }
 
-const { title, description = site.description, hud = false } = Astro.props;
+const { title, description = site.description, footer = true } = Astro.props;
 const pageTitle = title ? `${title} · ${site.name}` : site.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const image = new URL('/og.png', Astro.site);
@@ -28,12 +27,12 @@ const image = new URL('/og.png', Astro.site);
     <link rel="canonical" href={canonical} />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <meta name="color-scheme" content="dark" />
-    <meta name="theme-color" content="#050609" />
+    <meta name="theme-color" content="#121C63" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
       rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..600&family=IBM+Plex+Mono:wght@400;500&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Schibsted+Grotesk:wght@400;500;600;700&display=swap"
     />
     <meta property="og:type" content="website" />
     <meta property="og:title" content={pageTitle} />
@@ -50,40 +49,9 @@ const image = new URL('/og.png', Astro.site);
     <slot name="head" />
   </head>
   <body>
-    <Swarm hud={hud} />
+    <a class="skip" href="#content">Skip to the content</a>
     <Header />
-    <main>
-      <slot />
-    </main>
-    <Footer />
-    <script>
-      import Lenis from 'lenis';
-
-      // Smooth scrolling makes the swarm's scroll-scrubbed morphs glide instead of step
-      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      let lenis: Lenis | null = null;
-      if (!reduce) {
-        lenis = new Lenis({ lerp: 0.08 });
-        const raf = (t: number) => {
-          lenis?.raf(t);
-          requestAnimationFrame(raf);
-        };
-        requestAnimationFrame(raf);
-      }
-
-      // Section links glide to their section when it is on this page
-      document.querySelectorAll<HTMLAnchorElement>('a[href*="#"]').forEach((a) => {
-        a.addEventListener('click', (e) => {
-          const url = new URL(a.href);
-          if (url.pathname !== location.pathname) return;
-          const el = document.getElementById(url.hash.slice(1));
-          if (!el) return;
-          e.preventDefault();
-          history.replaceState(null, '', url.hash);
-          if (lenis) lenis.scrollTo(el, { duration: 1.8 });
-          else el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth' });
-        });
-      });
-    </script>
+    <slot />
+    {footer && <Footer />}
   </body>
 </html>

@@ -1,6 +1,6 @@
 # Personal Site
 
-Deen Al Eusuf's personal site at [eusuf.dev](https://eusuf.dev), built with [Astro](https://astro.build). It's a static site on a black background, with a canvas swarm that reshapes itself as you scroll, smooth scrolling from Lenis, and a page per project. With reduced motion on, the swarm holds still.
+Deen Al Eusuf's personal site at [eusuf.dev](https://eusuf.dev), built with [Astro](https://astro.build). It's a static site built around four coloured threads, one per skill, that run unbroken down the homepage: they weave through the name, plug into the projects that used that skill, become a timeline and tool shelves, and braid into the contact button. You can pluck them, and the dock follows a single thread. Each project also has its own page. With reduced motion on, the threads are drawn in full and hold still.
 
 ## Run it
 
@@ -16,13 +16,15 @@ Needs Node 22.12 or newer.
 
 | What | Where |
 | --- | --- |
-| Projects | `src/content/projects/*.md` (frontmatter drives the cards; the body is the project page) |
-| Experience, skills, education, awards, contact links | `src/site.ts` |
+| Projects | `src/content/projects/*.md` (frontmatter drives the posters; the body is the case study and the project page) |
+| The threads, intro, about, timeline, tools and contact text | `src/home.ts` |
+| Name, email, links and page description | `src/site.ts` |
 | Homepage | `src/pages/index.astro` |
+| Thread engine | `src/scripts/threads/` (`layout.js` routes the threads through the page, `strands.js` draws and simulates them, `art.js` paints the posters, `main.js` wires it up) |
 | Project pages | `src/pages/projects/[slug].astro` |
-| Colors, fonts, spacing | `src/styles/global.css` |
+| Colors, fonts, spacing | `src/styles/global.css` (every page) and `src/styles/home.css` (homepage) |
 
-To add a project, copy one of the files in `src/content/projects/`. Set `featured: true` for a homepage card; others are listed under "Also built".
+To add a project, copy one of the files in `src/content/projects/`. Set `featured: true` and list its `threads` for a poster on the homepage; others are listed under "Also built". `art` picks the poster animation (`tide`, `queue`, `blocks` or `bloom`), `image` swaps in a screenshot from `public/`, and `short` gives the poster a shorter name.
 
 ## Resume and demo videos
 

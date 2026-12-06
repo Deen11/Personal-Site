@@ -1,22 +1,40 @@
 ---
-import { getCollection } from 'astro:content';
+import { getCollection, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
-import ProjectCard from '../components/ProjectCard.astro';
-import { site, experience, education } from '../site';
+import { site } from '../site';
 import { hasResume } from '../resume';
+import { threads, nameLines, intro, about, path, toolbox, contact, type ThreadId } from '../home';
+import '../styles/home.css';
 
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
-const featured = projects.filter((p) => p.data.featured);
-const more = projects.filter((p) => !p.data.featured);
-const degree = education[0];
-// The experience ledger is keyed by start year; a year prints once, on the first role that starts in it
-const yearOf = (dates: string) => dates.match(/\d{4}/)?.[0] ?? '';
-const jobs = experience.map((job, i) => ({
-  ...job,
-  year: i === 0 || yearOf(experience[i - 1].dates) !== yearOf(job.dates) ? yearOf(job.dates) : '',
-  current: job.dates.endsWith('Present'),
-}));
-const tags = ['LangGraph', 'LLM tool calling', 'Agent evals', 'Amazon Bedrock', 'FastAPI', 'React', 'TypeScript', 'Python', 'C++20', 'ECS', 'Lambda', 'Terraform'];
+// A project needs at least one thread to be routed into, so featured ones without threads are listed instead
+const featured = projects.filter((p) => p.data.featured && p.data.threads.length > 0);
+const more = projects.filter((p) => !featured.includes(p));
+const stories = await Promise.all(featured.map(async (p) => (await render(p)).Content));
+
+const thread = (id: ThreadId) => threads.find((t) => t.id === id)!;
+
+// "[[ai|words]]" marks words in a thread's colour
+const statement = about.statement.split(/(\[\[\w+\|.+?\]\])/).map((part) => {
+  const m = part.match(/^\[\[(\w+)\|(.+)\]\]$/);
+  const t = m && threads.find((x) => x.id === m[1]);
+  return t ? { text: m[2], color: t.color } : { text: part };
+});
+
+const elsewhere = [
+  { label: 'LinkedIn', href: site.linkedin },
+  { label: 'GitHub', href: site.github },
+  ...(hasResume ? [{ label: 'Résumé', href: '/resume.pdf' }] : []),
+];
+
+// What the thread engine needs at runtime; the text itself is all in the HTML
+const data = {
+  threads: threads.map(({ id, color }) => ({ id, color })),
+  projects: featured.map((p) => ({ threads: p.data.threads, art: p.data.art, image: p.data.image ?? '' })),
+  path: path.map((s) => ({ threads: s.threads })),
+  email: site.email,
+};
+
 const person = {
   '@context': 'https://schema.org',
   '@type': 'Person',
@@ -28,57 +46,100 @@ const person = {
 };
 ---
 
-<Base hud>
-  <script slot="head" type="application/ld+json" set:html={JSON.stringify(person)} />
-  <!-- Each section names the shape the swarm forms while it is on screen -->
-  <section class="sec hero" id="home" data-form="EUSUF">
-    <div class="container">
-      <div class="hero-grid">
-        <div class="hero-title">
-          <p class="mono muted">{site.name} · Software engineer · {site.location}</p>
-          <h1>I build AI agents <span>and the systems around them</span></h1>
+<Base footer={false}>
+  <Fragment slot="head">
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <script type="application/ld+json" set:html={JSON.stringify(person)} />
+  </Fragment>
+
+  <div id="world">
+    <div class="flood" aria-hidden="true"></div>
+    <div class="strand-layer strand-layer--back" aria-hidden="true"><canvas></canvas></div>
+
+    <main id="content">
+      <section class="hero" id="top">
+        <h1 class="name" aria-label={site.name}>
+          {
+            nameLines.map((word) => (
+              <span class="name-line" aria-hidden="true">
+                {[...word].map((ch) => (ch === ' ' ? <span class="ch">&nbsp;</span> : <span class="ch">{ch}</span>))}
+              </span>
+            ))
+          }
+        </h1>
+        <div class="hero-foot">
+          <p class="intro">{intro}</p>
+          <p class="hint">Scroll to follow them. Sweep across a line to pluck it, or pull one and let go.</p>
         </div>
-        <div class="hero-side">
-          <p class="lede">
-            Tool calling, evaluations and AWS deployments, on a foundation of <b>real-time simulation in C++</b>.
-            Final-year CS at SIT and DigiPen, open to software and AI engineer roles from 2027.
+      </section>
+
+      <section class="about" id="about" aria-label="About me">
+        <div class="portrait">
+          {about.portrait ? <img src={about.portrait} alt={site.name} /> : <canvas aria-hidden="true" />}
+        </div>
+        <div class="about-text">
+          <p class="statement">
+            {statement.map((part) => (part.color ? <span class="mark" style={`--c:${part.color}`}>{part.text}</span> : part.text))}
           </p>
-          <div class="actions">
-            <a class="button primary" href="#work">See the work</a>
-            <a class="button" href="#contact">Say hello</a>
-          </div>
+          <dl class="facts">
+            {
+              about.facts.map(([k, v]) => (
+                <div>
+                  <dt>{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))
+            }
+          </dl>
         </div>
-      </div>
-      <div class="hint mono"><span>Scroll to re-form the swarm ↓</span><span>Move through it · click to scatter</span></div>
-    </div>
-  </section>
+      </section>
 
-  <section class="sec" id="about" data-form="flock">
-    <div class="container">
-      <div class="text">
-        <p class="kicker mono">About</p>
-        <h2 class="display">Lots of small parts, <span>one system that behaves</span></h2>
-        <p class="lede">
-          Every agent on this page follows three local rules, and together they move as one flock. That's the kind of
-          problem I like. At GovTech I own an AI review platform end to end, from the React front end to the Bedrock
-          assistant and the deployment pipeline. At DigiPen I led nine programmers building a C++ 3D engine.
-        </p>
-        <ul class="tags">{tags.map((t) => <li>{t}</li>)}</ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="sec" id="work" data-form="</>">
-    <div class="container">
-      <div class="text wide">
-        <p class="kicker mono">Selected work</p>
-        <h2 class="display">Things I've built</h2>
-        <div class="cards">
-          {featured.map((project) => <ProjectCard project={project} />)}
+      <section class="work" id="work" aria-labelledby="work-title">
+        <header class="section-head">
+          <h2 id="work-title">Selected work</h2>
+          <p>A line runs into a project only if I used that skill to make it.</p>
+        </header>
+        <div class="projects">
+          {
+            featured.map((p, i) => {
+              const name = p.data.short ?? p.data.title;
+              return (
+                <article class="project" data-index={i} style={`--c:${thread(p.data.threads[0]).color}`}>
+                  <div class="info">
+                    <h3>{name}</h3>
+                    <p class="summary">{p.data.summary}</p>
+                    <ul class="used">
+                      {p.data.threads.map((id) => (
+                        <li style={`--c:${thread(id).color}`}>{thread(id).name}</li>
+                      ))}
+                    </ul>
+                    <p class="note">{p.data.award ?? [p.data.role, p.data.date].filter(Boolean).join(', ')}</p>
+                    <button class="btn open-case" type="button">
+                      Read the case study<span class="sr"> for {name}</span>
+                    </button>
+                  </div>
+                  <div class="panel-wrap">
+                    <div class="panel">
+                      <div class="panel-idle">
+                        <span>{name}</span>
+                      </div>
+                      <div class="panel-live">
+                        {p.data.image ? (
+                          <img src={p.data.image} alt={`Screenshot of ${name}`} />
+                        ) : (
+                          <canvas aria-hidden="true" />
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })
+          }
         </div>
         {
           more.length > 0 && (
-            <p class="more muted">
+            <p class="also">
               Also built:{' '}
               {more.map((p, i) => (
                 <>
@@ -89,340 +150,140 @@ const person = {
             </p>
           )
         }
-      </div>
-    </div>
-  </section>
+      </section>
 
-  <section class="sec" id="experience" data-form="2027">
-    <div class="container">
-      <div class="text wide">
-        <p class="kicker mono">Experience</p>
-        <h2 class="display">Open to roles <span>from 2027</span></h2>
-        <ol class="jobs">
+      <section class="path" id="path" aria-labelledby="path-title">
+        <span class="lane-anchor" aria-hidden="true"></span>
+        <header class="section-head">
+          <h2 id="path-title">How I got here</h2>
+          <p>Each stop joins the lines I was working on at the time.</p>
+        </header>
+        <ol class="stops">
           {
-            jobs.map((job) => (
-              <li class:list={['job', { lead: job.current }]}>
-                <span class="year mono" aria-hidden="true">{job.year}</span>
-                <div>
-                  <h3>
-                    {job.role} <span>· {job.org}</span>
-                  </h3>
-                  <p class="meta mono">{job.dates}</p>
-                  <p class="summary">{job.summary}</p>
-                </div>
+            path.map((s) => (
+              <li class="stop">
+                <p class="stop-when">{s.when}</p>
+                <h3 class="stop-title">{s.title}</h3>
+                <p class="stop-place">{s.place}</p>
+                <p class="stop-text">{s.text}</p>
+                <span class="sr">Skills: {s.threads.map((id) => thread(id).name).join(', ')}</span>
               </li>
             ))
           }
         </ol>
-        <p class="degree">
-          <b>{degree.degree}</b>
-          <span class="meta mono">{degree.school} · {degree.dates}</span>
-        </p>
-      </div>
-    </div>
-  </section>
+      </section>
 
-  <section class="sec" id="contact" data-form="HI">
-    <div class="container">
-      <div class="text">
-        <p class="kicker mono">Contact</p>
-        <h2 class="display">Let's build something <span>that behaves</span></h2>
-        <p class="lede">I'm looking for software and AI engineer roles starting in 2027. Email is the fastest way to reach me.</p>
-        <p class="mail">{site.email}</p>
-        <div class="actions">
-          <a class="button primary" href={`mailto:${site.email}`}>Email me</a>
-          <button class="button" type="button" id="copy">Copy email</button>
+      <section class="tools" id="tools" aria-labelledby="tools-title">
+        <header class="section-head">
+          <h2 id="tools-title">What I work with</h2>
+          <p>Pluck a line and everything strung on it moves.</p>
+        </header>
+        <div class="tool-rows">
+          {
+            threads.map((t) => (
+              <div class="tool-row" data-thread={t.id} style={`--c:${t.color}`}>
+                <ul class="beads" aria-label={`${t.name} tools`}>
+                  <li class="bead bead--lead">{t.name}</li>
+                  {toolbox[t.id].map((tool) => (
+                    <li class="bead">{tool}</li>
+                  ))}
+                </ul>
+              </div>
+            ))
+          }
         </div>
-        <p class="elsewhere">
-          <a href={site.linkedin}>LinkedIn</a>
-          <a href={site.github}>GitHub</a>
-          {hasResume && <a href="/resume.pdf">Resume (PDF)</a>}
-        </p>
-      </div>
+      </section>
+
+      <section class="contact" id="contact" aria-labelledby="contact-title">
+        <div class="braid-space" aria-hidden="true"></div>
+        <button class="knot" type="button">Copy my email</button>
+        <div class="contact-text">
+          <h2 id="contact-title">{contact.heading}</h2>
+          <p class="contact-line">{contact.text}</p>
+          <a class="mail" href={`mailto:${site.email}`}>{site.email}</a>
+          <ul class="links">
+            {
+              elsewhere.map((l) => (
+                <li>
+                  <a href={l.href}>{l.label}</a>
+                </li>
+              ))
+            }
+          </ul>
+        </div>
+        <footer>
+          <span class="owner">© {new Date().getFullYear()} {site.name}</span>
+          <a href="#top">Back to top</a>
+        </footer>
+      </section>
+    </main>
+
+    <div class="strand-layer strand-layer--front" aria-hidden="true"><canvas></canvas></div>
+  </div>
+
+  <div class="dock" role="group" aria-label="Follow a single thread">
+    <div class="dock-threads">
+      {
+        threads.map((t, i) => (
+          <button type="button" data-thread={i} aria-pressed="false" style={`--c:${t.color}`} title={`Follow only ${t.name}`}>
+            <i aria-hidden="true" />
+            <span class="long">{t.name}</span>
+            <span class="short">{t.short}</span>
+          </button>
+        ))
+      }
     </div>
-  </section>
+    <button class="sound" type="button" aria-pressed="false" aria-label="Turn sound on" title="Sound is off">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+        <path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"></path>
+        <path class="waves" d="M16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+        <path class="slash" d="M16.5 9.5l5 5M21.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+      </svg>
+    </button>
+  </div>
+
+  <dialog class="case" aria-labelledby="case-title">
+    <button class="case-close" type="button" aria-label="Close case study">
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"></path></svg>
+    </button>
+    <div class="case-art"></div>
+    <div class="case-body"></div>
+  </dialog>
+
+  {
+    featured.map((p, i) => {
+      const Story = stories[i];
+      return (
+        <template id={`case-${i}`}>
+          <h2 id="case-title">{p.data.short ?? p.data.title}</h2>
+          <p class="case-summary">{p.data.summary}</p>
+          <ul class="used">
+            {p.data.threads.map((id) => (
+              <li style={`--c:${thread(id).color}`}>{thread(id).name}</li>
+            ))}
+          </ul>
+          <div class="case-story">
+            <Story />
+          </div>
+          <p class="case-meta">{[p.data.role, p.data.date, p.data.award, p.data.note].filter(Boolean).join('. ')}</p>
+          <p class="case-links">
+            {p.data.links.map((l) => (
+              <a class="btn" href={l.href}>
+                {l.label}
+              </a>
+            ))}
+            <a class="btn" href={`/projects/${p.id}/`}>Open the project page</a>
+          </p>
+        </template>
+      );
+    })
+  }
+
+  <div class="toast" role="status"></div>
+
+  <script type="application/json" id="threads-data" set:html={JSON.stringify(data)} />
 </Base>
 
 <script>
-  import { site } from '../site';
-
-  const copy = document.getElementById('copy');
-  copy?.addEventListener('click', () => {
-    const done = (text: string) => {
-      copy.textContent = text;
-      setTimeout(() => (copy.textContent = 'Copy email'), 1800);
-    };
-    navigator.clipboard.writeText(site.email).then(
-      () => done('Copied'),
-      () => done('Select it above'),
-    );
-  });
+  import '../scripts/threads/main.js';
 </script>
-
-<style>
-  .sec {
-    position: relative;
-    min-height: 100vh;
-    min-height: 100svh;
-    display: flex;
-    align-items: center;
-    padding-block: 144px;
-  }
-
-  .sec > .container {
-    flex: 1;
-  }
-
-  .text {
-    max-width: 540px;
-    display: grid;
-    gap: 24px;
-  }
-
-  .text.wide {
-    max-width: 580px;
-  }
-
-  .kicker {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    color: var(--muted);
-  }
-
-  .lede {
-    color: var(--muted);
-    font-size: 20px;
-    line-height: 1.5;
-    max-width: 34em;
-  }
-
-  .lede b {
-    color: var(--text);
-    font-weight: 500;
-  }
-
-  /* Hero: the swarm spells the name, the copy sits under it */
-  .hero {
-    align-items: flex-end;
-    padding-bottom: 72px;
-  }
-
-  .hero-grid {
-    display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
-    gap: 48px;
-    align-items: end;
-  }
-
-  .hero-title {
-    display: grid;
-    gap: 16px;
-  }
-
-  .hero-side {
-    display: grid;
-    gap: 24px;
-  }
-
-  h1 {
-    font-family: var(--font-display);
-    font-weight: 500;
-    font-stretch: 112%;
-    font-size: clamp(36px, 4vw, 60px);
-    line-height: 1.04;
-    letter-spacing: -0.02em;
-  }
-
-  h1 span {
-    color: var(--muted);
-  }
-
-  .hint {
-    display: flex;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-    margin-top: 56px;
-    padding-top: 16px;
-    border-top: 1px solid var(--border);
-    color: var(--muted);
-  }
-
-  .cards {
-    display: grid;
-    gap: 12px;
-  }
-
-  .more {
-    font-size: 16px;
-  }
-
-  .jobs {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-  }
-
-  /* A year index runs down the left; past roles sit small under the current one */
-  .job,
-  .degree {
-    display: grid;
-    grid-template-columns: 64px minmax(0, 1fr);
-    column-gap: 16px;
-    padding-top: 12px;
-    border-top: 1px solid var(--border);
-  }
-
-  .job {
-    padding-bottom: 12px;
-  }
-
-  .job .year {
-    padding-top: 4px;
-    color: var(--faint);
-  }
-
-  .job h3 {
-    font-weight: 500;
-    font-size: 16px;
-    line-height: 1.4;
-  }
-
-  .job h3 span {
-    font-weight: 400;
-    color: var(--muted);
-  }
-
-  .meta {
-    display: block;
-    font-size: 12px;
-    color: var(--faint);
-  }
-
-  .job .meta {
-    margin-top: 4px;
-  }
-
-  .job .summary {
-    margin-top: 4px;
-    font-size: 14px;
-    line-height: 1.5;
-    color: var(--muted);
-  }
-
-  /* The current role leads: display heading, full-size summary, and the section's one amber mark on its year */
-  .job.lead {
-    padding-top: 0;
-    padding-bottom: 24px;
-    border-top: 0;
-  }
-
-  .job.lead .year {
-    display: flex;
-    align-items: center;
-    align-self: start;
-    gap: 8px;
-    padding-top: 6px;
-    color: var(--muted);
-  }
-
-  .job.lead .year::before {
-    content: '';
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: var(--accent);
-  }
-
-  .job.lead h3 {
-    font-family: var(--font-display);
-    font-stretch: 112%;
-    font-size: 24px;
-    line-height: 1.15;
-  }
-
-  .job.lead .meta {
-    margin-top: 8px;
-    font-size: 13px;
-    color: var(--muted);
-  }
-
-  .job.lead .summary {
-    margin-top: 8px;
-    font-size: 17px;
-  }
-
-  /* The degree closes the ledger as a footnote aligned to the same rail */
-  .degree b {
-    grid-column: 2;
-    font-weight: 500;
-    font-size: 16px;
-    line-height: 1.4;
-  }
-
-  .degree .meta {
-    grid-column: 2;
-    margin-top: 4px;
-  }
-
-  .mail {
-    font-family: var(--font-mono);
-    font-size: 18px;
-    user-select: all;
-    overflow-wrap: anywhere;
-  }
-
-  .elsewhere {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 24px;
-    font-size: 16px;
-  }
-
-  .elsewhere a {
-    color: var(--muted);
-    transition: color 150ms var(--ease);
-  }
-
-  .elsewhere a:hover {
-    color: var(--text);
-  }
-
-  @media (max-width: 860px) {
-    .sec {
-      padding-block: 120px 96px;
-      align-items: flex-start;
-    }
-
-    /* On phones the swarm forms its shape at the top and the text scrolls up under it */
-    .sec:not(.hero) {
-      padding-top: 46vh;
-    }
-
-    .hero {
-      align-items: flex-start;
-      padding-top: 38svh;
-      padding-bottom: 96px;
-    }
-
-    .hint {
-      display: none;
-    }
-
-    .hero-grid {
-      grid-template-columns: minmax(0, 1fr);
-      gap: 24px;
-    }
-
-    .job,
-    .degree {
-      grid-template-columns: 48px minmax(0, 1fr);
-      column-gap: 12px;
-    }
-
-    .job.lead h3 {
-      font-size: 22px;
-    }
-  }
-</style>

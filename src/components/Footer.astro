@@ -2,20 +2,18 @@
 import { site } from '../site';
 ---
 
-<footer class="container mono">
+<footer class="foot">
   <span>© {new Date().getFullYear()} {site.name}</span>
-  <span>Built with Astro · Cloudflare</span>
+  <a href="/#top">Back to the homepage</a>
 </footer>
 
 <style>
-  footer {
-    position: relative;
-    z-index: 2;
+  .foot {
     display: flex;
     justify-content: space-between;
-    gap: 12px;
+    gap: 20px;
     flex-wrap: wrap;
-    padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 96px);
-    color: var(--muted);
+    padding: 70px var(--pad-end) calc(env(safe-area-inset-bottom, 0px) + 28px) var(--pad);
+    font-size: 14.5px;
   }
 </style>

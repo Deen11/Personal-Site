@@ -18,6 +18,12 @@ const projects = defineCollection({
     // Path under public/, e.g. /videos/pailot.mp4
     video: z.string().optional(),
     note: z.string().optional(),
+    // Homepage: a shorter name for the poster, the threads (skills) the project used, the
+    // poster animation, and an optional screenshot under public/ that replaces the animation
+    short: z.string().optional(),
+    threads: z.array(z.enum(['apps', 'cloud', 'engine', 'ai'])).default([]),
+    art: z.enum(['tide', 'queue', 'blocks', 'bloom']).default('tide'),
+    image: z.string().optional(),
   }),
 });
 
