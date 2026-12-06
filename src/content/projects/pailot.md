@@ -10,6 +10,8 @@ links:
   - label: Live demo
     href: https://54.179.142.4.sslip.io/desk
 award: 2nd place (Public) and Best Agents Use Award, NUS-ISS Show Me Your Agents Hackathon
+threads: [ai, apps]
+art: bloom
 ---
 
 PAilot is an AI-assisted dispatch desk. When a technician is delayed or a job changes, it helps a coordinator rebuild the schedule.

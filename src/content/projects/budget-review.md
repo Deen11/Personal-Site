@@ -7,6 +7,9 @@ stack: [React, TypeScript, FastAPI, Amazon Bedrock, AWS ECS, Lambda, GitLab CI/C
 date: May 2026 – Present
 role: AI Software Engineer Intern, GovTech
 note: Internal government tool, so there are no screenshots or code.
+short: Budget Review
+threads: [cloud, ai, apps]
+art: queue
 ---
 
 A government review team checked IT funding submissions and cost workbooks by hand, and each audit took about two months. I designed and built a platform that pairs Amazon Bedrock document interpretation with deterministic financial and policy checks. It helped bring that turnaround down to about one week.

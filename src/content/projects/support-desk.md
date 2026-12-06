@@ -1,7 +1,8 @@
 ---
-order: 3
+order: 5
 title: Cloud AI customer support desk
-featured: true
+threads: [cloud, ai]
+art: queue
 summary: A help desk that automates tier-1 telecom support with LLM query classification and hands tickets to human agents.
 stack: [AWS CloudFormation, DynamoDB, CloudWatch, EC2, LLM]
 date: Mar 2026

@@ -3,12 +3,11 @@ import Base from '../layouts/Base.astro';
 ---
 
 <Base title="Page not found">
-  <div class="container missing">
-    <p class="eyebrow">404</p>
-    <h1 class="display">This page flew off <span>with the flock</span></h1>
-    <p class="muted">That page doesn't exist.</p>
-    <div class="actions"><a class="button primary" href="/">Back to the homepage</a></div>
-  </div>
+  <main id="content" class="missing">
+    <h1>This line goes nowhere</h1>
+    <p>That page doesn't exist, or it moved.</p>
+    <a class="btn" href="/">Back to the homepage</a>
+  </main>
 </Base>
 
 <style>
@@ -16,7 +15,27 @@ import Base from '../layouts/Base.astro';
     min-height: 80vh;
     display: grid;
     align-content: center;
-    gap: 16px;
-    padding-block: 144px 64px;
+    justify-items: start;
+    gap: 22px;
+    padding: 140px var(--pad-end) 40px var(--pad);
+  }
+
+  h1 {
+    max-width: 12ch;
+    font-size: clamp(44px, 8vw, 110px);
+    line-height: 0.95;
+    font-weight: 850;
+    font-variation-settings: 'wdth' 115, 'wght' 850;
+  }
+
+  p {
+    color: var(--soft);
+    font-size: 19px;
+  }
+
+  .btn:hover {
+    background: var(--paper);
+    border-color: var(--paper);
+    color: var(--ink);
   }
 </style>

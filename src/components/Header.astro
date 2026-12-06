@@ -1,99 +1,26 @@
 ---
+import { site } from '../site';
 import { hasResume } from '../resume';
 
 const links = [
+  { id: 'about', label: 'About' },
   { id: 'work', label: 'Work' },
-  { id: 'experience', label: 'Experience' },
+  { id: 'path', label: 'Path' },
+  { id: 'tools', label: 'Tools' },
   { id: 'contact', label: 'Contact' },
 ];
+const initials = site.name
+  .split(' ')
+  .filter((w) => /^[A-Z]/.test(w))
+  .map((w) => w[0])
+  .join('')
+  .slice(0, 2);
 ---
 
 <header class="top">
-  <a class="mark" href="/#home"><i></i>eusuf.dev</a>
-  <nav aria-label="Main">
-    {
-      links.map((l) => (
-        <a href={`/#${l.id}`} data-nav={l.id}>
-          {l.label}
-        </a>
-      ))
-    }
+  <a class="mono" href="/#top" aria-label={`${site.name}, back to top`}>{initials}</a>
+  <nav aria-label="Sections">
+    {links.map((l) => <a href={`/#${l.id}`}>{l.label}</a>)}
     {hasResume && <a href="/resume.pdf">Resume</a>}
   </nav>
 </header>
-
-<style>
-  .top {
-    position: fixed;
-    z-index: 6;
-    inset: 0 0 auto;
-    padding: calc(env(safe-area-inset-top, 0px) + 20px) max(var(--gutter), env(safe-area-inset-right, 0px)) 32px
-      max(var(--gutter), env(safe-area-inset-left, 0px));
-    background: linear-gradient(var(--void) 35%, rgba(5, 6, 9, 0));
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 16px;
-    pointer-events: none;
-  }
-
-  .top > * {
-    pointer-events: auto;
-  }
-
-  .mark {
-    font-family: var(--font-mono);
-    font-weight: 500;
-    font-size: 16px;
-    text-decoration: none;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    white-space: nowrap;
-  }
-
-  .mark i {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--accent);
-  }
-
-  nav {
-    display: flex;
-    gap: 4px;
-  }
-
-  nav a {
-    text-decoration: none;
-    font-weight: 500;
-    font-size: 15px;
-    padding: 8px 12px;
-    border-radius: 8px;
-    color: var(--muted);
-    transition:
-      color 150ms var(--ease),
-      background-color 150ms var(--ease);
-  }
-
-  nav a:hover,
-  nav a:global(.on) {
-    color: var(--text);
-    background: rgba(255, 255, 255, 0.07);
-  }
-
-  @media (max-width: 860px) {
-    .top {
-      padding-bottom: 20px;
-    }
-
-    .mark {
-      font-size: 14px;
-    }
-
-    nav a {
-      padding: 4px 8px;
-      font-size: 14px;
-    }
-  }
-</style>
